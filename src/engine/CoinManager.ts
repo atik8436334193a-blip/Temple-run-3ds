@@ -12,7 +12,7 @@ interface CoinInstance {
   pulledByMagnet: boolean;
 }
 
-const MAX_COINS = 260;
+const MAX_COINS = 360;
 
 /**
  * InstancedMesh ancient gold coin manager supporting trails, jump arcs, diagonal paths,
@@ -132,10 +132,25 @@ export class CoinManager {
     }
 
     // Standard coin line
-    const count = Math.min(9, Math.round(5 * densityMultiplier));
+    const count = Math.min(10, Math.round(6 * densityMultiplier));
     for (let i = 0; i < count; i++) {
-      this.spawnCoin(xLane, 1.05, zStart - i * 2.15);
+      this.spawnCoin(xLane, 1.05, zStart - i * 2.1);
     }
+  }
+
+  public updatePreview(dt: number): void {
+    this.spinAngle += dt * 3.2;
+    for (let i = 0; i < MAX_COINS; i++) {
+      const c = this.coins[i];
+      if (!c.active) continue;
+      c.y = c.baseY + Math.sin(this.spinAngle * 1.2 + c.phase) * 0.14;
+      this._dummy.position.set(c.x, c.y, c.z);
+      this._dummy.rotation.set(0, this.spinAngle + c.phase, 0);
+      this._dummy.scale.setScalar(1);
+      this._dummy.updateMatrix();
+      this.mesh.setMatrixAt(i, this._dummy.matrix);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
   }
 
   public update(

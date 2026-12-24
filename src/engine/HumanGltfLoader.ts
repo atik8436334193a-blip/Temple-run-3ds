@@ -45,6 +45,56 @@ interface CachedHumanAssets {
   clips: Record<HumanClipName, THREE.AnimationClip>;
 }
 
+function isPowerOfTwo(n: number): boolean {
+  return Number.isInteger(n) && n > 0 && (n & (n - 1)) === 0;
+}
+
+/**
+ * Sanitizes GLB textures for strict Android GLES2/WebGL decoders so non-power-of-two textures
+ * (e.g. 1024x1021 or 512x510 headwear maps) never trigger glGenerateMipmap GL_INVALID_VALUE errors.
+ */
+function sanitizeTextureForWebGL(tex: THREE.Texture | null | undefined, maxAnisotropy = 1): void {
+  if (!tex) return;
+  const img = tex.image as { width?: number; height?: number } | null | undefined;
+  const w = img?.width ?? 0;
+  const h = img?.height ?? 0;
+  if (!isPowerOfTwo(w) || !isPowerOfTwo(h)) {
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 1;
+    tex.needsUpdate = true;
+    return;
+  }
+  if (tex.generateMipmaps && tex.minFilter === THREE.LinearMipmapLinearFilter) {
+    tex.anisotropy = Math.max(1, Math.min(4, maxAnisotropy));
+  } else {
+    tex.anisotropy = 1;
+  }
+}
+
+function sanitizeSceneTextures(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (!(obj as THREE.Mesh).isMesh) return;
+    const rawMat = (obj as THREE.Mesh).material;
+    const mats = Array.isArray(rawMat) ? rawMat : [rawMat];
+    for (const m of mats) {
+      const std = m as THREE.MeshStandardMaterial | undefined;
+      if (!std) continue;
+      sanitizeTextureForWebGL(std.map, 1);
+      sanitizeTextureForWebGL(std.normalMap, 1);
+      sanitizeTextureForWebGL(std.roughnessMap, 1);
+      sanitizeTextureForWebGL(std.metalnessMap, 1);
+      sanitizeTextureForWebGL(std.emissiveMap, 1);
+      sanitizeTextureForWebGL(std.aoMap, 1);
+      sanitizeTextureForWebGL(std.bumpMap, 1);
+      sanitizeTextureForWebGL(std.alphaMap, 1);
+    }
+  });
+}
+
 const GENDER_ASSET_URLS: Record<
   CharacterGender,
   {
@@ -83,7 +133,17 @@ const GENDER_ASSET_URLS: Record<
   },
 };
 
-const cachedAssetsByGender: Partial<Record<CharacterGender, Promise<CachedHumanAssets>>> = {};
+const cachedAssetsByKey: Partial<Record<string, Promise<CachedHumanAssets>>> = {};
+
+/**
+ * Characters that ship with their own dedicated GLB model and animation set
+ * instead of the shared male/female explorer rig.
+ */
+const CHARACTER_ASSET_URLS: Partial<
+  Record<CharacterId, { model: string; animsDir: string }>
+> = {
+  modi_pm: { model: '/models/narendra_modi.glb', animsDir: '/models/anims_modi' },
+};
 
 function hasCustomOverrides(custom?: CharacterCustomization): boolean {
   if (!custom) return false;
@@ -215,12 +275,27 @@ function loadGlb(loader: GLTFLoader, url: string) {
  * and all 6 motion-captured humanoid animation clips from /public/models/.
  */
 export function preloadRealisticHumanAssets(
-  gender: CharacterGender = 'male'
+  gender: CharacterGender = 'male',
+  charId?: CharacterId
 ): Promise<CachedHumanAssets> {
-  const existing = cachedAssetsByGender[gender];
+  const bundle = charId ? CHARACTER_ASSET_URLS[charId] : undefined;
+  const cacheKey: string = bundle ? `char:${charId}` : gender;
+  const existing = cachedAssetsByKey[cacheKey];
   if (existing) return existing;
 
-  const urls = GENDER_ASSET_URLS[gender];
+  const urls = bundle
+    ? {
+        model: bundle.model,
+        anims: {
+          idle: `${bundle.animsDir}/idle.glb`,
+          walk: `${bundle.animsDir}/walk.glb`,
+          run: `${bundle.animsDir}/run.glb`,
+          jump: `${bundle.animsDir}/jump.glb`,
+          fall: `${bundle.animsDir}/fall.glb`,
+          crouch: `${bundle.animsDir}/crouch.glb`,
+        },
+      }
+    : GENDER_ASSET_URLS[gender];
   const loader = new GLTFLoader();
   const promise = Promise.all([
     loadGlb(loader, urls.model),
@@ -276,17 +351,19 @@ export function preloadRealisticHumanAssets(
         }),
       };
 
+      sanitizeSceneTextures(modelGltf.scene);
+
       return {
         modelScene: modelGltf.scene,
         clips,
       };
     })
     .catch((err) => {
-      delete cachedAssetsByGender[gender];
+      delete cachedAssetsByKey[cacheKey];
       throw err;
     });
 
-  cachedAssetsByGender[gender] = promise;
+  cachedAssetsByKey[cacheKey] = promise;
   return promise;
 }
 
@@ -454,17 +531,19 @@ export function instantiateRealisticHumanRig(
         const clonedMat = srcMat.clone() as THREE.MeshStandardMaterial;
         const matName = clonedMat.name || mesh.name;
 
-        // Sharpen all embedded PBR maps at steep chase-camera grazing angles
+        // Sanitize all embedded PBR maps and sharpen valid power-of-two maps at grazing angles
         const maps = [
           clonedMat.map,
           clonedMat.normalMap,
           clonedMat.roughnessMap,
           clonedMat.metalnessMap,
+          clonedMat.emissiveMap,
+          clonedMat.aoMap,
+          clonedMat.bumpMap,
+          clonedMat.alphaMap,
         ];
         for (const tex of maps) {
-          if (tex) {
-            tex.anisotropy = Math.max(1, maxAnisotropy);
-          }
+          sanitizeTextureForWebGL(tex, maxAnisotropy);
         }
 
         if (matName.includes('Skin') || matName.includes('Body')) {

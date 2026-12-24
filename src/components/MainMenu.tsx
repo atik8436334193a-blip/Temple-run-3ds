@@ -5,6 +5,7 @@ import {
   Compass,
   Music,
   Play,
+  Plus,
   Settings,
   ShoppingBag,
   Sparkles,
@@ -50,6 +51,7 @@ interface MainMenuProps {
   onOpenModal: (modal: ActiveModalType) => void;
   onStartRun: (useHeadstart: boolean) => void;
   onToggleAudio: () => void;
+  onAddCoins: (amount: number) => void;
 }
 
 export const MainMenu: React.FC<MainMenuProps> = ({
@@ -60,6 +62,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenModal,
   onStartRun,
   onToggleAudio,
+  onAddCoins,
 }) => {
   const t = UI_TRANSLATIONS[save.settings.language] || UI_TRANSLATIONS.en;
   const charDef = getCharacterById(save.selectedCharacter);
@@ -130,16 +133,27 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
         {/* Right Gold Balance + Audio & Settings */}
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => onOpenModal('store')}
-            className="temple-panel flex items-center gap-2.5 rounded-xl px-4 py-2.5 hover:border-[#f0c75e]/60 transition-colors cursor-pointer"
-            title="Open Upgrade Store"
-          >
-            <span className="inline-block h-4 w-4 rounded-full bg-gradient-to-br from-[#fff0a8] via-[#e2ae38] to-[#916314] border border-[#ffea96]" />
-            <span className="font-mono-num text-sm font-bold text-[#f7dc8c]">
-              {save.coins.toLocaleString()}
-            </span>
-          </button>
+          <div className="temple-panel flex items-center rounded-xl overflow-hidden hover:border-[#f0c75e]/60 transition-colors">
+            <button
+              onClick={() => onOpenModal('store')}
+              className="flex items-center gap-2.5 pl-4 pr-2.5 py-2.5 cursor-pointer"
+              title="Open Upgrade Store"
+            >
+              <span className="inline-block h-4 w-4 rounded-full bg-gradient-to-br from-[#fff0a8] via-[#e2ae38] to-[#916314] border border-[#ffea96]" />
+              <span className="font-mono-num text-sm font-bold text-[#f7dc8c]">
+                {save.coins.toLocaleString()}
+              </span>
+            </button>
+            <button
+              onClick={() => onAddCoins(1000)}
+              data-testid="add_coins_button"
+              className="flex h-10 w-10 items-center justify-center border-l border-[#d4a537]/25 bg-[#d4a537]/20 text-[#fae08c] hover:bg-[#d4a537]/35 active:bg-[#d4a537]/45 transition-colors cursor-pointer"
+              aria-label="Add 1,000 Gold Coins"
+              title="Add +1,000 Gold Coins"
+            >
+              <Plus className="h-4 w-4 stroke-[2.6]" />
+            </button>
+          </div>
 
           <button
             onClick={() => onOpenModal('profile')}

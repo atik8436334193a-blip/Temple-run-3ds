@@ -54,7 +54,7 @@ export class TrackGenerator {
     this.materials = materials;
   }
 
-  public initMenuTrack(): void {
+  public initMenuTrack(coins?: CoinManager): void {
     this.clearAll();
     this.nextSpawnZ = 16;
     this.segmentCounter = 0;
@@ -64,6 +64,13 @@ export class TrackGenerator {
       const type: SegmentType =
         i === 0 ? 'temple' : i === 1 ? 'straight' : i === 2 ? 'temple' : i === 3 ? 'bridge' : 'straight';
       this.spawnSegment(type, false);
+    }
+
+    // Add welcoming gold coin trail along the live menu vista
+    if (coins) {
+      coins.spawnPattern(-6.5, 1, 'line', 1.2);
+      coins.spawnPattern(-26, 0, 'diagonal', 1.1);
+      coins.spawnPattern(-46, 1, 'arc', 1.0);
     }
   }
 
@@ -78,10 +85,15 @@ export class TrackGenerator {
     this.segmentCounter = 0;
 
     for (let i = 0; i < ACTIVE_SEGMENTS; i++) {
-      // First 2 segments are safe welcome runway so player can immediately build rhythm
+      // First 2 segments are safe welcome runway with immediate inviting coins
       const safeIntro = i < 2;
       const type: SegmentType = safeIntro ? (i === 0 ? 'temple' : 'straight') : this.pickNextSegmentType();
       this.spawnSegment(type, !safeIntro, obstacles, coins, powerUps, 0.1, coinDensity);
+      if (i === 0) {
+        coins.spawnPattern(-7, 1, 'line', Math.max(1.2, coinDensity));
+      } else if (i === 1) {
+        coins.spawnPattern(-24, 1, 'bonus_wave', coinDensity);
+      }
     }
   }
 
@@ -428,6 +440,14 @@ export class TrackGenerator {
       if (difficulty > 0.22 || Math.random() < 0.72) {
         const row2Z = zStart - 18.0;
         const row2 = obstacles.spawnFairRow(row2Z, difficulty, isWater);
+        if (Math.random() < 0.65) {
+          coins.spawnPattern(
+            row2Z + 3.5,
+            row2.safeLane,
+            row2.hasLowJumpObstacleInSafeLane ? 'arc' : 'line',
+            coinDensity
+          );
+        }
         if (Math.random() < 0.24) {
           powerUps.spawnRandomPickup(row2Z + 5.2, row2.safeLane);
         }

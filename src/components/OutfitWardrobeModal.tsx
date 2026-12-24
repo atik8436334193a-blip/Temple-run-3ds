@@ -86,7 +86,7 @@ export const OutfitWardrobeModal: React.FC<OutfitWardrobeModalProps> = ({
 
   // Target character for the selected gender tab:
   // If user is on the matching gender of their currently selected character, customize that character;
-  // otherwise seamlessly switch between Kai Mercer (Male Explorer) and Elena Vance (Female Explorer).
+  // otherwise seamlessly switch between Kai Mercer (Male Explorer) and Karma Lee (Female Explorer).
   const targetCharId: CharacterId = useMemo(() => {
     const curDef = getCharacterById(save.selectedCharacter);
     if ((curDef.gender || 'male') === activeGender) {
@@ -330,7 +330,7 @@ export const OutfitWardrobeModal: React.FC<OutfitWardrobeModalProps> = ({
                   activeGender === 'female' ? 'bg-black/20 text-[#14110b]' : 'bg-white/10 text-[#b8b1a3]'
                 }`}
               >
-                Elena
+                Karma
               </span>
             </button>
           </div>

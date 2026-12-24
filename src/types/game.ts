@@ -181,7 +181,8 @@ export type CharacterId =
   | 'urban_freerunner'
   | 'urban_street'
   | 'legend_phoenix'
-  | 'legend_astral';
+  | 'legend_astral'
+  | 'modi_pm';
 
 export type OutfitPattern =
   | 'none'

@@ -477,6 +477,31 @@ export default function App() {
     }
   }, []);
 
+  const handleAddCoins = useCallback(
+    (amount: number) => {
+      const safeAmount = Math.max(1, Math.floor(amount));
+      const cur = saveRef.current;
+      const next: SaveData = {
+        ...cur,
+        coins: cur.coins + safeAmount,
+      };
+      saveRef.current = next;
+      SaveManager.save(next);
+      setSave(next);
+      engineRef.current?.audio.unlock();
+      engineRef.current?.audio.playCoin();
+      pushNotifications([
+        {
+          id: `coins_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          kind: 'reward',
+          title: `+${safeAmount.toLocaleString()} Gold Coins Added`,
+          subtitle: `New balance: ${next.coins.toLocaleString()} coins`,
+        },
+      ]);
+    },
+    [pushNotifications]
+  );
+
   const handleClaimMission = useCallback(
     (id: string) => {
       const res = MissionManager.claimMission(saveRef.current, id);
@@ -582,6 +607,7 @@ export default function App() {
           }}
           onStartRun={handleStartRun}
           onToggleAudio={handleToggleAudioQuick}
+          onAddCoins={handleAddCoins}
         />
       )}
 
@@ -665,6 +691,7 @@ export default function App() {
           onBuyUpgrade={handleBuyUpgrade}
           onBuyRevive={handleBuyRevive}
           onBuyHeadstart={handleBuyHeadstart}
+          onAddCoins={handleAddCoins}
         />
       )}
 

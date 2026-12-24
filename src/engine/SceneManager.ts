@@ -27,14 +27,44 @@ export class SceneManager {
     this.scene.background = new THREE.Color(0x8ea98d);
     this.scene.fog = new THREE.FogExp2(0x8ea98d, 0.0115);
 
-    // Mandatory studio environment map for metallic gold coins, blades, and armor
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    this.envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this.envRenderTarget.texture;
-    pmrem.dispose();
+    // Studio environment map for metallic gold coins, blades, and armor.
+    // Guard against software/emulator GLES2 decoders where HalfFloatType cube glGenerateMipmap throws GL_INVALID_VALUE.
+    const gl = renderer.getContext();
+    const supportsFloatColorBuffer =
+      renderer.extensions.has('EXT_color_buffer_float') ||
+      renderer.extensions.has('EXT_color_buffer_half_float');
+    if (!isSoftwareGl && supportsFloatColorBuffer) {
+      let roomEnv: RoomEnvironment | null = null;
+      let pmrem: THREE.PMREMGenerator | null = null;
+      try {
+        while (gl.getError() !== gl.NO_ERROR) {
+          // Clear stale GL errors before probing PMREM generation.
+        }
+        pmrem = new THREE.PMREMGenerator(renderer);
+        roomEnv = new RoomEnvironment();
+        const target = pmrem.fromScene(roomEnv, 0.04);
+        if (gl.getError() === gl.NO_ERROR) {
+          this.envRenderTarget = target;
+          this.scene.environment = target.texture;
+        } else {
+          target.dispose();
+        }
+      } catch {
+        this.envRenderTarget?.dispose();
+        this.envRenderTarget = null;
+        this.scene.environment = null;
+      } finally {
+        roomEnv?.dispose();
+        pmrem?.dispose();
+      }
+    }
 
-    // Hemisphere Sky/Ground Fill Light
-    this.hemiLight = new THREE.HemisphereLight(0x9bd2c8, 0x2c3b24, 1.0);
+    // Hemisphere Sky/Ground Fill Light (slightly richer when PMREM environment map is skipped)
+    this.hemiLight = new THREE.HemisphereLight(
+      0x9bd2c8,
+      0x2c3b24,
+      this.envRenderTarget ? 1.0 : 1.32
+    );
     this.hemiLight.position.set(0, 40, 0);
     this.scene.add(this.hemiLight);
 

@@ -32,7 +32,7 @@ function detectSoftwareWebGL(): boolean {
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const gpu = String(gl.getParameter(param) || '');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Android Emulator|Goldfish|ranchu|virgl/i.test(gpu);
   } catch {
     return true;
   }
@@ -112,15 +112,37 @@ export const CharacterPreviewCanvas: React.FC<CharacterPreviewCanvasProps> = ({
 
     const scene = new THREE.Scene();
 
-    // PMREM studio lighting for rich metallic armor, gold & visor speculars
+    // PMREM studio lighting for rich metallic armor, gold & visor speculars.
+    // Guard against software/emulator GLES2 decoders where HalfFloatType cube glGenerateMipmap throws GL_INVALID_VALUE.
     let envRT: THREE.WebGLRenderTarget | null = null;
-    if (!isSoftwareGl) {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const roomEnv = new RoomEnvironment();
-      envRT = pmrem.fromScene(roomEnv, 0.04);
-      scene.environment = envRT.texture;
-      roomEnv.dispose();
-      pmrem.dispose();
+    const glCtx = renderer.getContext();
+    const supportsFloatColorBuffer =
+      renderer.extensions.has('EXT_color_buffer_float') ||
+      renderer.extensions.has('EXT_color_buffer_half_float');
+    if (!isSoftwareGl && supportsFloatColorBuffer) {
+      let roomEnv: RoomEnvironment | null = null;
+      let pmrem: THREE.PMREMGenerator | null = null;
+      try {
+        while (glCtx.getError() !== glCtx.NO_ERROR) {
+          // Clear stale GL errors before probing PMREM generation.
+        }
+        pmrem = new THREE.PMREMGenerator(renderer);
+        roomEnv = new RoomEnvironment();
+        const candidate = pmrem.fromScene(roomEnv, 0.04);
+        if (glCtx.getError() === glCtx.NO_ERROR) {
+          envRT = candidate;
+          scene.environment = candidate.texture;
+        } else {
+          candidate.dispose();
+        }
+      } catch {
+        envRT?.dispose();
+        envRT = null;
+        scene.environment = null;
+      } finally {
+        roomEnv?.dispose();
+        pmrem?.dispose();
+      }
     }
 
     const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 30);
@@ -317,7 +339,7 @@ export const CharacterPreviewCanvas: React.FC<CharacterPreviewCanvasProps> = ({
     setErrorMsg('');
 
     const gender = getCharacterById(characterId).gender || 'male';
-    preloadRealisticHumanAssets(gender)
+    preloadRealisticHumanAssets(gender, characterId)
       .then((assets) => {
         if (stage.disposed || token !== stage.loadToken) return;
 

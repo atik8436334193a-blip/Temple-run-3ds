@@ -4,6 +4,7 @@ import {
   Gift,
   Heart,
   Lock,
+  Plus,
   Sparkles,
   X,
   Zap,
@@ -32,6 +33,7 @@ interface ModalShellProps {
   title: string;
   subtitle: string;
   coins: number;
+  onAddCoins?: (amount: number) => void;
   onClose: () => void;
   children: React.ReactNode;
 }
@@ -40,6 +42,7 @@ const ModalShell: React.FC<ModalShellProps> = ({
   title,
   subtitle,
   coins,
+  onAddCoins,
   onClose,
   children,
 }) => (
@@ -51,11 +54,24 @@ const ModalShell: React.FC<ModalShellProps> = ({
           <p className="text-xs text-[#aba496]">{subtitle}</p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 rounded-lg bg-black/40 border border-[#d4a537]/30 px-3 py-1.5">
-            <span className="inline-block h-3.5 w-3.5 rounded-full bg-gradient-to-br from-[#fff0a8] via-[#e2ae38] to-[#916314]" />
-            <span className="font-mono-num text-sm font-bold text-[#f7dc8c]">
-              {coins.toLocaleString()}
-            </span>
+          <div className="flex items-center overflow-hidden rounded-lg bg-black/40 border border-[#d4a537]/30">
+            <div className="flex items-center gap-2 px-3 py-1.5">
+              <span className="inline-block h-3.5 w-3.5 rounded-full bg-gradient-to-br from-[#fff0a8] via-[#e2ae38] to-[#916314]" />
+              <span className="font-mono-num text-sm font-bold text-[#f7dc8c]">
+                {coins.toLocaleString()}
+              </span>
+            </div>
+            {onAddCoins && (
+              <button
+                onClick={() => onAddCoins(1000)}
+                data-testid="modal_add_coins_button"
+                className="flex h-8 w-8 items-center justify-center border-l border-[#d4a537]/30 bg-[#d4a537]/20 text-[#fae08c] hover:bg-[#d4a537]/35 transition-colors cursor-pointer"
+                aria-label="Add 1,000 Gold Coins"
+                title="Add +1,000 Gold Coins"
+              >
+                <Plus className="h-4 w-4 stroke-[2.5]" />
+              </button>
+            )}
           </div>
           <button
             onClick={onClose}
@@ -266,13 +282,42 @@ export const StoreModal: React.FC<{
   onBuyUpgrade: (id: UpgradeId) => void;
   onBuyRevive: () => void;
   onBuyHeadstart: () => void;
-}> = ({ save, onClose, onBuyUpgrade, onBuyRevive, onBuyHeadstart }) => (
+  onAddCoins: (amount: number) => void;
+}> = ({ save, onClose, onBuyUpgrade, onBuyRevive, onBuyHeadstart, onAddCoins }) => (
   <ModalShell
     title="Temple Upgrade Store"
-    subtitle="Spend earned gold coins on permanent relic upgrades and expedition supplies."
+    subtitle="Add free gold coins or spend coins on permanent relic upgrades and expedition supplies."
     coins={save.coins}
+    onAddCoins={onAddCoins}
     onClose={onClose}
   >
+    {/* Free Gold Coins Pack Row */}
+    <div className="mb-5 rounded-xl bg-gradient-to-r from-[#d4a537]/18 via-[#b8861e]/12 to-[#d4a537]/18 border border-[#e7bc55]/45 p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#fff0a8] via-[#e2ae38] to-[#916314] border border-[#ffea96] shadow-[0_0_16px_rgba(242,198,87,0.45)]">
+            <Plus className="h-5 w-5 text-[#2b1c04] stroke-[3]" />
+          </span>
+          <div>
+            <div className="text-sm font-bold text-[#fbf2dc]">Add Gold Coins</div>
+            <div className="text-xs text-[#d6cbb2]">Instantly add bonus coins to your expedition pouch.</div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {[1000, 5000, 10000].map((amount) => (
+            <button
+              key={amount}
+              onClick={() => onAddCoins(amount)}
+              data-testid={`store_add_coins_${amount}`}
+              className="temple-gold-btn rounded-lg px-3.5 py-2 text-xs font-bold whitespace-nowrap cursor-pointer"
+            >
+              +{amount.toLocaleString()} Gold
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+
     {/* Consumables row */}
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
       <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] border border-white/10 p-4">

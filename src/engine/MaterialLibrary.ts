@@ -129,11 +129,11 @@ export class MaterialLibrary {
     });
 
     this.goldCoinMat = new THREE.MeshStandardMaterial({
-      color: 0xffcc42,
-      emissive: 0x553300,
-      emissiveIntensity: 0.28,
-      roughness: 0.22,
-      metalness: 0.92,
+      color: 0xffd54f,
+      emissive: 0x996300,
+      emissiveIntensity: 0.45,
+      roughness: 0.18,
+      metalness: 0.9,
     });
 
     this.brassTrimMat = new THREE.MeshStandardMaterial({

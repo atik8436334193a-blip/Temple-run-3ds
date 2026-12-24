@@ -41,7 +41,7 @@ function detectSoftwareWebGL(): boolean {
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const gpu = String(gl.getParameter(param) || '');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Android Emulator|Goldfish|ranchu|virgl/i.test(gpu);
   } catch {
     return true;
   }
@@ -179,7 +179,7 @@ export class GameEngine {
     };
 
     this.applySaveConfig(initialSave);
-    this.track.initMenuTrack();
+    this.track.initMenuTrack(this.coins);
     this.player.resetForRun();
 
     // Wire inputs
@@ -257,7 +257,7 @@ export class GameEngine {
       this.coins.reset();
       this.powerUps.reset(this.save);
       this.particles.clear();
-      this.track.initMenuTrack();
+      this.track.initMenuTrack(this.coins);
       this.sceneManager.applyBiome(getBiomeById(this.save.selectedBiome), this.materials);
       this.syncPlayerSkinLighting();
       this.activeBiomeId = this.save.selectedBiome;
@@ -452,6 +452,7 @@ export class GameEngine {
     if (this.gameState === 'MENU' || this.gameState === 'LOADING') {
       this.materials.updateAnimatedTextures(dt);
       this.player.updateMenuIdle(dt);
+      this.coins.updatePreview(dt);
       this.sceneManager.followPlayer(0);
       this.cameraController.updateMenu(dt, this.player.group.position);
       this.particles.update(dt, 0);

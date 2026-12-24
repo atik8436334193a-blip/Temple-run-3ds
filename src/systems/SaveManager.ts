@@ -61,6 +61,7 @@ const FREE_DEFAULT_CHARACTER_IDS: CharacterId[] = [
   'pixel_ren',
   'comic_nova',
   'chibi_pip',
+  'modi_pm',
 ];
 
 function buildDefaultUnlockedSkins(): string[] {

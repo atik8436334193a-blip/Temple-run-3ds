@@ -145,7 +145,7 @@ export class PlayerController {
   ): void {
     const token = ++this.loadToken;
     const gender = getCharacterById(charId).gender || 'male';
-    preloadRealisticHumanAssets(gender)
+    preloadRealisticHumanAssets(gender, charId)
       .then((assets) => {
         if (this.isDisposed || token !== this.loadToken) return;
 
